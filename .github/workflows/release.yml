@@ -21,9 +21,23 @@ permissions:
   contents: read
 
 jobs:
+  # Runs before the npm-publish environment is asked for approval, so a wrong version, dist-tag or
+  # branch (including a run started from main) fails visibly instead of wasting a reviewer's approval.
+  guard:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      DIST_TAG: ${{ inputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Validate version, dist-tag and branch
+        run: node scripts/release-guard.cjs "$VERSION" "$DIST_TAG" "$GITHUB_REF_NAME"
+
   release:
-    # Publishing is only allowed from main; the npm-publish environment also restricts branches.
-    if: github.ref == 'refs/heads/main'
+    needs: guard
+    # Publishing is only allowed from a release/* branch (never main); the npm-publish environment
+    # restricts branches the same way, and the guard job checks the name against the version.
+    if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -40,8 +54,6 @@ jobs:
           node-version: '24'
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
-      - name: Validate version and dist-tag
-        run: node scripts/release-guard.cjs "$VERSION" "$DIST_TAG"
       - run: npm ci
       - run: npm run lint
       - run: npm run lint:tokens

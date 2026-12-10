@@ -13,17 +13,19 @@
  * limitations under the License.                                           *
  * ======================================================================== */
 
-// Validates the version and dist-tag of a release before anything is built or published, so a
-// typo in the workflow inputs cannot put a prerelease on `latest` or a stable version on a
-// prerelease tag.
+// Validates the version, dist-tag and branch of a release before anything is built or published,
+// so a typo in the workflow inputs cannot put a prerelease on `latest`, a stable version on a
+// prerelease tag, or publish from a branch other than the release branch of that version.
 //
 // Rules:
 //   - the version is SemVer 2.0 (https://semver.org), without a leading "v" or leading zeros;
 //   - the dist-tag is lowercase letters, digits and hyphens, starts with a letter, and does not
 //     look like a version (npm rejects those);
-//   - a prerelease version (it contains "-") never takes `latest`, a stable version only takes it.
+//   - a prerelease version (it contains "-") never takes `latest`, a stable version only takes it;
+//   - the branch is exactly `release/<X.Y.Z>`, where X.Y.Z is the version without its prerelease
+//     and build suffix (0.1.0-alpha.2 is published from release/0.1.0, never from main).
 //
-// Run: node scripts/release-guard.cjs <version> <dist-tag>
+// Run: node scripts/release-guard.cjs <version> <dist-tag> <branch>
 
 // The official SemVer 2.0 regular expression.
 const SEMVER =
@@ -61,18 +63,37 @@ function validateRelease(version, distTag) {
     return { ok: true };
 }
 
+/**
+ * @param {string} version the version to publish, e.g. "0.1.0-alpha.1"
+ * @param {string} branch the branch the workflow runs from, e.g. "release/0.1.0"
+ * @returns {{ ok: true } | { ok: false, reason: string }}
+ */
+function validateBranch(version, branch) {
+    if (typeof version !== "string" || !SEMVER.test(version)) {
+        return reject(`"${version}" is not a valid SemVer 2.0 version (no leading "v", no leading zeros).`);
+    }
+    if (typeof branch !== "string" || branch === "") {
+        return reject("The branch is empty.");
+    }
+    const expected = `release/${version.split(/[-+]/)[0]}`;
+    if (branch !== expected) {
+        return reject(`"${version}" must be published from the branch "${expected}", not "${branch}".`);
+    }
+    return { ok: true };
+}
+
 function main() {
-    const [version, distTag] = process.argv.slice(2);
-    const result = validateRelease(version, distTag);
-    if (!result.ok) {
+    const [version, distTag, branch] = process.argv.slice(2);
+    const result = [validateRelease(version, distTag), validateBranch(version, branch)].find((r) => !r.ok);
+    if (result) {
         console.error(result.reason);
         process.exit(1);
     }
-    console.log(`Release guard passed: ${version} on dist-tag "${distTag}".`);
+    console.log(`Release guard passed: ${version} on dist-tag "${distTag}" from branch "${branch}".`);
 }
 
 if (require.main === module) {
     main();
 }
 
-module.exports = { validateRelease };
+module.exports = { validateRelease, validateBranch };
