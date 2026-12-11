@@ -19,7 +19,7 @@ Releases are published only from a release branch named `release/<X.Y.Z>`, never
 
 1. Cut `release/<X.Y.Z>` from `main` and review the release candidate on that branch. It stays fixed while `main` keeps moving.
 2. Changes to a release branch go in by pull request only. Land a fix on `main` first and cherry-pick it into the release branch.
-3. Run the **Release** workflow from the release branch, giving the version and dist-tag (`alpha` for prereleases, `latest` for stable versions). A guard job rejects a version that does not match the branch name, a prerelease on `latest`, and a stable version on any other tag. Publishing then waits for approval by the maintainers who review the `npm-publish` environment.
+3. Run the **Release** workflow from the release branch, giving the version and dist-tag (`alpha` for prereleases, `latest` for stable versions). A guard job rejects a version that does not match the branch name, a prerelease on `latest`, and a stable version on any other tag. Publishing then waits for approval by the maintainers who review the `npm-publish` environment. After a successful publish the same run deploys the Storybook site to GitHub Pages from the release branch; untick `deploy-docs` when publishing a backport to an older line, so newer docs are not overwritten. A dry run publishes and deploys nothing.
 
 ## Prerequisites
 

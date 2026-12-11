@@ -204,13 +204,6 @@ Visual snapshot testing infrastructure was removed during the open-source prepar
 └─────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────┐
-│  docs.yml (on: push to main)            │
-│  ├── npm ci                             │
-│  ├── npm run build:storybook            │
-│  └── deploy → GitHub Pages (gh-pages)   │
-└─────────────────────────────────────────┘
-
-┌─────────────────────────────────────────┐
 │  release.yml (on: workflow_dispatch,    │
 │  run from a release/<X.Y.Z> branch)     │
 │  guard job                              │
@@ -227,10 +220,13 @@ Visual snapshot testing infrastructure was removed during the open-source prepar
 │  tag job                                │
 │  └── git tag v<version> (skipped if it  │
 │      exists or on a dry run)            │
+│  docs job (real publishes only, if      │
+│  deploy-docs is on)                     │
+│  └── build:storybook → gh-pages         │
 └─────────────────────────────────────────┘
 ```
 
-The release workflow runs only from branches named `release/*`; a run started from `main` fails in the guard job. See `CONTRIBUTING.md` for how releases are cut.
+The release workflow runs only from branches named `release/*`; a run started from `main` fails in the guard job. The documentation site is deployed by the release workflow after a successful publish, from the same release branch, never from `main`. See `CONTRIBUTING.md` for how releases are cut.
 
 ## Security
 

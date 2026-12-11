@@ -34,7 +34,7 @@ export const demoVimeoFolders = Template.bind( {} );
 export const listVideosYoutubeArgs = {
     playlist: "https://youtube.com/playlist?list=PLlGPzfcuhqdsx40fp4G6qo0mu3WvgXw2K",
     layout: 'horizontal',
-    apiKey: "AIzaSyA_wjkBNPA-S9cOkC_CJ3b0uM6mu_ZFy6A",
+    apiKey: "DEMO_KEY_NOT_A_REAL_KEY",
     service: 'youtube',
     link: { url: "https://hcl-software.com/" }
 } as VideoProps;
@@ -42,7 +42,7 @@ export const listVideosYoutubeArgs = {
 // BASE22 account vimeo and you can try it with playlist: "https://vimeo.com/manage/folders/2314585" too.
 export const listFolderVimeoArgs = {
     playlist: "https://vimeo.com/user/47754478/folder/2314585",
-    apiKey: "c4ec7980d8862f2d4cbc31bbd24cbb34",
+    apiKey: "DEMO_KEY_NOT_A_REAL_KEY",
     layout: 'vertical',
     service: 'vimeo',
     link: { url: "https://hcl-software.com/" }
@@ -50,7 +50,7 @@ export const listFolderVimeoArgs = {
 // User account vimeo and you can try it with playlist: "https://vimeo.com/manage/showcases/10389678/info" too.
 export const showCasesVideosVimeoArgs = {
     playlist: "https://vimeo.com/showcase/10389678",
-    apiKey: "2b5bd45f01260f2bdf4904c817942825",
+    apiKey: "DEMO_KEY_NOT_A_REAL_KEY",
     layout: 'vertical',
     service: 'vimeo',
     link: { url: "https://hcl-software.com/" }
