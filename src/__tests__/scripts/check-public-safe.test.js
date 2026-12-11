@@ -145,23 +145,23 @@ describe("scanFileBuffer", () => {
     });
 
     describe("known exceptions", () => {
-        const [exempt] = [...KNOWN_EXCEPTIONS.keys()];
+        const exempt = "data/exempt.json.gz";
+        const exceptions = new Map([[exempt, "why"]]);
         const gz = zlib.gzipSync(Buffer.from(sensitive));
 
-        it("names the stryker seed with a reason", () => {
-            expect(exempt).toBe("src/__tests__/mutation/stryker-incremental.json.gz");
-            expect(KNOWN_EXCEPTIONS.get(exempt)).toBe("holds personal local paths and mailboxes; owner hard stop, plan Task 8");
+        it("has no standing exceptions", () => {
+            expect(KNOWN_EXCEPTIONS.size).toBe(0);
         });
 
         it("suppresses the findings of the exempt path", () => {
-            expect(scanFileBuffer(exempt, gz)).toEqual([]);
+            expect(scanFileBuffer(exempt, gz, exceptions)).toEqual([]);
         });
 
         it("does not suppress the same content at another path", () => {
-            expect(scanFileBuffer("src/__tests__/mutation/other.json.gz", gz)).toEqual([
+            expect(scanFileBuffer("data/other.json.gz", gz, exceptions)).toEqual([
                 { line: 2, rule: "personal-mailbox" },
             ]);
-            expect(scanFileBuffer(`./${exempt}`, gz)).toHaveLength(1);
+            expect(scanFileBuffer(`./${exempt}`, gz, exceptions)).toHaveLength(1);
         });
 
         it("words the warning exactly", () => {
