@@ -210,11 +210,9 @@ Visual snapshot testing infrastructure was removed during the open-source prepar
 │  └── release-guard: version, dist-tag,  │
 │      branch must match                  │
 │  release job (npm-publish environment)  │
-│  ├── npm ci, lint, lint:tokens,         │
-│  │   lint:public                        │
+│  ├── npm ci                             │
 │  ├── build:lib, check:pack,             │
 │  │   check:licenses                     │
-│  ├── test:unit --coverage               │
 │  ├── npm version (set version)          │
 │  └── npm publish → npm registry         │
 │  tag job                                │
@@ -226,7 +224,7 @@ Visual snapshot testing infrastructure was removed during the open-source prepar
 └─────────────────────────────────────────┘
 ```
 
-The release workflow runs only from branches named `release/*`; a run started from `main` fails in the guard job. The documentation site is deployed by the release workflow after a successful publish, from the same release branch, never from `main`. See `CONTRIBUTING.md` for how releases are cut.
+The release workflow runs only from branches named `release/*`; a run started from `main` fails in the guard job. The documentation site is deployed by the release workflow after a successful publish, from the same release branch, never from `main`. Lint and tests run in `ci.yml` on the pull request, not again at release. See `CONTRIBUTING.md` for how releases are cut.
 
 ## Security
 
