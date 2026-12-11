@@ -83,15 +83,9 @@ jobs:
       - name: Publish (dry run)
         if: ${{ inputs.dry-run }}
         run: npm publish --provenance --access public --tag "$DIST_TAG" --dry-run
-        env:
-          # alpha.1 only: a later task removes the token in favour of trusted publishing.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Publish
         if: ${{ !inputs.dry-run }}
         run: npm publish --provenance --access public --tag "$DIST_TAG"
-        env:
-          # alpha.1 only: a later task removes the token in favour of trusted publishing.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   # Tagging is a separate job so the publish job keeps contents: read.
   tag:
