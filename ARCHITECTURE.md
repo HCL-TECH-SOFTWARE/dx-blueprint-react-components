@@ -195,7 +195,10 @@ Visual snapshot testing infrastructure was removed during the open-source prepar
 │  ├── npm ci                             │
 │  ├── npm run lint                       │
 │  ├── npm run lint:tokens                │
+│  ├── npm run lint:public                │
 │  ├── npm run build:lib (library build)  │
+│  ├── npm run check:pack (tarball)       │
+│  ├── npm run check:licenses             │
 │  ├── npm run test:unit --coverage       │
 │  └── npm run test:mutation              │
 └─────────────────────────────────────────┘
@@ -208,16 +211,26 @@ Visual snapshot testing infrastructure was removed during the open-source prepar
 └─────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────┐
-│  release.yml (on: workflow_dispatch)    │
-│  ├── npm ci                             │
-│  ├── npm run lint                       │
-│  ├── npm run build:lib                  │
-│  ├── npm run test:unit --coverage       │
+│  release.yml (on: workflow_dispatch,    │
+│  run from a release/<X.Y.Z> branch)     │
+│  guard job                              │
+│  └── release-guard: version, dist-tag,  │
+│      branch must match                  │
+│  release job (npm-publish environment)  │
+│  ├── npm ci, lint, lint:tokens,         │
+│  │   lint:public                        │
+│  ├── build:lib, check:pack,             │
+│  │   check:licenses                     │
+│  ├── test:unit --coverage               │
 │  ├── npm version (set version)          │
-│  ├── npm publish → npm registry         │
-│  └── git tag + push                     │
+│  └── npm publish → npm registry         │
+│  tag job                                │
+│  └── git tag v<version> (skipped if it  │
+│      exists or on a dry run)            │
 └─────────────────────────────────────────┘
 ```
+
+The release workflow runs only from branches named `release/*`; a run started from `main` fails in the guard job. See `CONTRIBUTING.md` for how releases are cut.
 
 ## Security
 
