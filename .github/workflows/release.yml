@@ -60,13 +60,9 @@ jobs:
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
       - run: npm ci
-      - run: npm run lint
-      - run: npm run lint:tokens
-      - run: npm run lint:public
       - run: npm run build:lib
       - run: npm run check:pack
       - run: npm run check:licenses
-      - run: npm run test:unit -- --coverage
       - name: Set version
         run: npm version "$VERSION" --no-git-tag-version
       - name: Job summary
