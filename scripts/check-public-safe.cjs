@@ -54,12 +54,7 @@ const LOCAL_PATH = /(?<![\w.~-])(?:\/(?:Users|home)\/|[A-Za-z]:\\Users\\)([^\s/\
 const GENERIC_USERS = new Set(["name", "user", "runner", "node"]);
 
 // path -> reason. Findings in these exact paths do not fail the run; the CLI warns about them every time.
-const KNOWN_EXCEPTIONS = new Map([
-    [
-        "src/__tests__/mutation/stryker-incremental.json.gz",
-        "holds personal local paths and mailboxes; owner hard stop, plan Task 8",
-    ],
-]);
+const KNOWN_EXCEPTIONS = new Map();
 
 const SKIPPED_NAMES = new Set(["package-lock.json", "THIRD-PARTY-LICENSES"]);
 const SKIPPED_EXTENSIONS = new Set([
