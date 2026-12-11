@@ -12,10 +12,15 @@ on:
         type: string
         default: 'alpha'
       dry-run:
-        description: 'Dry run (skip actual publish and tagging)'
+        description: 'Dry run (skip actual publish, tagging and docs deploy)'
         required: false
         type: boolean
         default: false
+      deploy-docs:
+        description: 'Deploy Storybook to GitHub Pages after publishing (turn off for a backport to an older release line)'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -113,3 +118,29 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag "v$VERSION" "$GITHUB_SHA"
           git push origin "refs/tags/v$VERSION"
+
+  # Docs ship with a real publish, from the same release branch, so the site matches the package.
+  # Separate job so the publish job keeps contents: read; skipped on a dry run, when the guard or
+  # publish fails, or when deploy-docs is off (backport to an older line).
+  docs:
+    needs: release
+    if: ${{ !inputs.dry-run && inputs.deploy-docs }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - name: Set version
+        run: npm version "$VERSION" --no-git-tag-version
+      - run: npm run build:storybook
+      - uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./storybook-static
