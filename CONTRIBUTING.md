@@ -13,6 +13,14 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 Maintainers cut releases with the Release workflow (GitHub Actions). Contributors do not change the version in `package.json` or publish packages.
 
+### How releases are cut (maintainers)
+
+Releases are published only from a release branch named `release/<X.Y.Z>`, never from `main`. For example `0.1.0-alpha.1`, `0.1.0-alpha.2` and `0.1.0` are all published from `release/0.1.0`.
+
+1. Cut `release/<X.Y.Z>` from `main` and review the release candidate on that branch. It stays fixed while `main` keeps moving.
+2. Changes to a release branch go in by pull request only. Land a fix on `main` first and cherry-pick it into the release branch.
+3. Run the **Release** workflow from the release branch, giving the version and dist-tag (`alpha` for prereleases, `latest` for stable versions). A guard job rejects a version that does not match the branch name, a prerelease on `latest`, and a stable version on any other tag. Publishing then waits for approval by the maintainers who review the `npm-publish` environment.
+
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 24.x
