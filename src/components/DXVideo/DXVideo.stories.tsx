@@ -34,7 +34,7 @@ export const demoVimeoFolders = Template.bind( {} );
 export const listVideosYoutubeArgs = {
     playlist: "https://youtube.com/playlist?list=PLlGPzfcuhqdsx40fp4G6qo0mu3WvgXw2K",
     layout: 'horizontal',
-    apiKey: "AIzaSyA_wjkBNPA-S9cOkC_CJ3b0uM6mu_ZFy6A",
+    apiKey: "DEMO_KEY_NOT_A_REAL_KEY",
     service: 'youtube',
     link: { url: "https://hcl-software.com/" }
 } as VideoProps;
