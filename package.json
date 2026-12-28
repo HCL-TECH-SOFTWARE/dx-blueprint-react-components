@@ -52,7 +52,7 @@
     "@storybook/addon-links": "10.6.0",
     "@storybook/addon-webpack5-compiler-babel": "4.0.1",
     "@storybook/preset-scss": "1.0.3",
-    "@storybook/react-webpack5": "10.6.0",
+    "@storybook/react-webpack5": "11.0.4",
     "@stryker-mutator/core": "9.6.0",
     "@stryker-mutator/jest-runner": "9.6.0",
     "@testing-library/dom": "10.4.2",
