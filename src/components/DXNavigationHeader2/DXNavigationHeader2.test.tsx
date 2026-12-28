@@ -18,6 +18,7 @@ import '@testing-library/jest-dom';
 import { render } from "@testing-library/react";
 import DXNavigationHeader2 from "./DXNavigationHeader2";
 import { NavigationHeader2Args } from "./DXNavigationHeader2.stories";
+import { itSupportsExtensionProps } from "../../testUtils/extensionContract";
 
 test( "Test if the Navigation Header renders the Portal Logo component", () => {
     render( <DXNavigationHeader2 {...NavigationHeader2Args} /> );
@@ -91,4 +92,8 @@ test( "renders the desktop header on mobile without embedding a mobile header", 
         unmount();
         Object.defineProperty( window, "matchMedia", { configurable: true, value: originalMatchMedia } );
     }
+} );
+
+describe( "DXNavigationHeader2 extension props", () => {
+    itSupportsExtensionProps( ( extra ) => <DXNavigationHeader2 {...NavigationHeader2Args} {...extra} /> );
 } );

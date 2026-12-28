@@ -25,6 +25,8 @@ import Col from 'react-bootstrap/Col';
 import DXSearchInput, { SearchInputProps } from "../DXSearchInput/DXSearchInput";
 import DXUtilityZone, { UtilityZoneProps } from "../DXUtilityZone/DXUtilityZone";
 import DXPortalLogos, { PortalLogosProps } from "../DXPortalLogos/DXPortalLogos";
+import { pickDomProps } from "../../utilities/extendable";
+import { classNames } from "../../utilities/classNames";
 
 export interface NavigationProps {
     nextMeeting?: NextMeetingProps;
@@ -49,10 +51,13 @@ export interface MegaMenuMinProps {
     showOverlay?: boolean;
 }
 
+/** `className`, `ref` and extra DOM props (data-*, aria-*, ...) go to the root. The props type stays loose (`any`). */
 const DXNavigationHeader2 = ( props: any ) => {
+    // Own props are pulled out so only DOM attributes reach the root.
+    const { nextMeeting, drawer, searchInput, portalLogos, utilityZone, megaMenu, className, ref, ...rest } = props;
 
     return (
-        <div className="dxNavigationHeader2">
+        <div {...pickDomProps( rest )} ref={ref} className={classNames( "dxNavigationHeader2", className )}>
             <Container className="dxNavigationHeader2__main">
                 <div className="dxNavigationHeader2__header row">
                     <div className="dxNavigationHeader2__logo">
