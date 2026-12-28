@@ -25,6 +25,7 @@
         max-width: none;
         position: relative;
         width: 100%;
+        padding: 0px;
     }
 
     &__floatingContainer {
@@ -35,6 +36,14 @@
         padding: 0;
         position: relative;
         width: 100%;
+
+        >#secondLevelContainer {
+            display: none;
+        }
+
+        &:has(.dxMegaMenu__firstLevelItem.has-children.active)>#secondLevelContainer {
+            display: block;
+        }
     }
 
     &__panels {
@@ -120,7 +129,7 @@
 
             &__main,
             >span {
-                display: none;
+                display: block;
             }
 
             &__secondary {
@@ -184,16 +193,15 @@
 
         .dxUtilityZone__buttonsContainer {
             display: flex;
-            justify-content: space-between;
 
             >.dxUtilityZone__item {
                 align-items: center;
                 display: flex;
-                flex: 1 1 88px;
                 height: 40px;
                 justify-content: center;
                 min-width: 0;
                 position: relative;
+                margin: 0px 15.5px;
 
                 .dxToolButton {
                     align-items: center;
@@ -822,39 +830,13 @@
                     }
                 }
 
-                &:nth-child(2) {
-                    flex: 0 0 152px;
-                    width: 152px;
-                }
-
-                &:nth-child(3) {
-                    flex: 0 0 141px;
-                    width: 141px;
-                }
-
-                &:nth-child(4) {
-                    flex: 0 0 104px;
-                    width: 104px;
-                }
-
-                &:nth-child(5) {
-                    flex: 0 0 106px;
-                    width: 106px;
-                }
-
-                &:nth-child(6) {
-                    flex: 0 0 110px;
-                    width: 110px;
-                }
-
                 &:nth-child(1) {
-                    flex: 0 0 16px;
+                    flex: 0 0 auto;
                     min-width: 16px;
-                    width: 16px;
+                    width: auto;
 
                     >.dxMegaMenu__firstLevelControl {
-                        padding: 0;
-                        width: 16px;
+                        width: auto;
                     }
 
                     >button {
@@ -1029,7 +1011,7 @@
                     }
 
                     &:nth-child(1) {
-                        flex: 0 0 16px;
+                        flex: 0 0 auto;
                         min-width: 16px;
 
                         >button {
@@ -1043,23 +1025,23 @@
                     }
 
                     &:nth-child(2) {
-                        flex-grow: 152;
+                        flex: 0 0 auto;
                     }
 
                     &:nth-child(3) {
-                        flex-grow: 141;
+                        flex: 0 0 auto;
                     }
 
                     &:nth-child(4) {
-                        flex-grow: 104;
+                        flex: 0 0 auto;
                     }
 
                     &:nth-child(5) {
-                        flex-grow: 106;
+                        flex: 0 0 auto;
                     }
 
                     &:nth-child(6) {
-                        flex-grow: 110;
+                        flex: 0 0 auto;
                     }
 
                     .dxMegaMenu__firstLevelContent {
@@ -2080,7 +2062,7 @@
 
         h4 {
             color: var(--dark-dark);
-            font-family: var(--_24-semibold-150-font-family);
+            font-family: "SF Pro Text", var(--_24-semibold-150-font-family);
             font-size: var(--_24-semibold-150-font-size);
             font-weight: 700;
             line-height: 150%;
