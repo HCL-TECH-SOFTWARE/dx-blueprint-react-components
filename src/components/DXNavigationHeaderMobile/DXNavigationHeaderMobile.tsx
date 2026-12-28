@@ -281,23 +281,15 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
         primarySelected,
         secondarySelected
     };
-    const [selectorMenuOpen, setSelectorMenuOpen] = useState( false );
     const [searchValue, setSearchValue] = useState( "" );
     const [searchInputActive, setSearchInputActive] = useState( false );
-    const [searchLoading, setSearchLoading] = useState( false );
-    const [searchSubmitted, setSearchSubmitted] = useState( false );
     const [helpActive, setHelpActive] = useState( false );
     const [savedLinksActive, setSavedLinksActive] = useState( false );
     const [nextActivityActive, setNextActivityActive] = useState( false );
     const [accountActive, setAccountActive] = useState( false );
-    const searchLoadingTimer = useRef<number | undefined>( undefined );
     const helpResourceScrollRef = useRef<HTMLDivElement>( null );
     const helpResourceDragRef = useRef( { startX: 0, startScrollLeft: 0 } );
     const [helpResourceScrollOffset, setHelpResourceScrollOffset] = useState( 0 );
-    const searchHistoryLabels = ["password", "Time Off", "Annual Retreat", "LEO password reset", "password Help"];
-    const searchQuery = searchValue.trim().toLowerCase();
-    const hasSearchHistoryMatch = searchQuery.length > 0 && searchHistoryLabels.some( ( label ) => label.toLowerCase() === searchQuery );
-    const searchResultLabels = Array( searchSubmitted && hasSearchHistoryMatch ? 5 : 3 ).fill( "Card Title" );
     const updateHelpResourceScrollOffset = () => {
         const scrollElement = helpResourceScrollRef.current;
         if ( !scrollElement ) return;
@@ -357,51 +349,11 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
         }
     } ) );
 
-    const renderSearchHistoryLabel = ( label: string ) => {
-        const matchStart = searchQuery ? label.toLowerCase().indexOf( searchQuery ) : -1;
-        const matchEnd = matchStart + searchQuery.length;
-
-        return (
-            <button
-                key={label}
-                type="button"
-                className="dxNavHeaderMobile__searchHistoryLabel"
-                aria-label={`Search for ${label}`}
-                onClick={() => {
-                    setSearchValue( label );
-                    setSearchInputActive( true );
-                    setSearchSubmitted( true );
-                    startSearchLoading();
-                }}
-            >
-                <i className="ci-Clock" aria-hidden="true"></i>
-                <span>
-                    {matchStart >= 0 ? (
-                        <>
-                            {label.slice( 0, matchStart )}
-                            <strong>{label.slice( matchStart, matchEnd )}</strong>
-                            {label.slice( matchEnd )}
-                        </>
-                    ) : label}
-                </span>
-            </button>
-        );
-    };
-
-    const startSearchLoading = () => {
-        if ( searchLoadingTimer.current ) {
-            window.clearTimeout( searchLoadingTimer.current );
-        }
-        setSearchLoading( true );
-        searchLoadingTimer.current = window.setTimeout( () => setSearchLoading( false ), 1000 );
-    };
-
     useEffect( () => {
         const handleOutsideClick = ( event: MouseEvent ) => {
             if ( navigationRef.current && !navigationRef.current.contains( event.target as Node ) ) {
                 setMenuActive( false );
                 setSearchActive( false );
-                setSelectorMenuOpen( false );
                 setSecondaryLevel( [] );
                 setThirdLevel( [] );
                 document.getElementsByTagName( "body" )[0].classList.remove( "dxNavHeaderMobile--scrolling-stop" );
@@ -431,6 +383,8 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
         }
 
     } );
+    // Utility zone is shown only when neither search nor the menu is active and a utilityZone prop is provided.
+    const showUtilityZone = !searchIsActive && !menuIsActive && !!props.utilityZone;
     return (
         <div {...pickDomProps( rest )} ref={mergedRef} className={classNames( "dxNavHeaderMobile" + ( menuIsActive ? " active" : "" ) + ( props.utilityZone ? " utility-active" : "" ), className )}>
             <Container fluid="xl" data-testid="menu-container" className={menuIsActive ? "active" : "hidden"}>
@@ -449,8 +403,6 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
                                     setSearchActive( false );
                                     setSearchInputActive( false );
                                     setSearchValue( "" );
-                                    setSearchSubmitted( false );
-                                    setSelectorMenuOpen( false );
                                     document.getElementsByTagName( "body" )[0].classList.add( "dxNavHeaderMobile--scrolling-stop" );
                                 } else {
                                     document.getElementsByTagName( "body" )[0].classList.remove( "dxNavHeaderMobile--scrolling-stop" );
@@ -492,7 +444,6 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
                                     setSearchActive( false );
                                     setSearchInputActive( false );
                                     setSearchValue( "" );
-                                    setSelectorMenuOpen( false );
                                 }}
                                 icon={{ class: getIcon( props.icons, "close", "ci-Close_MD" ) }} />
                         ) : (
@@ -507,7 +458,6 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
                                     setSearchActive( true );
                                     setSearchInputActive( false );
                                     setSearchValue( "" );
-                                    setSearchSubmitted( false );
                                 }}
                                 icon={{ class: getIcon( props.icons, "search", "ci-Search_Magnifying_Glass" ) }} />
                         )}
@@ -515,200 +465,53 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
                 </Row>
                 {searchIsActive && (
                     <div className="dxNavHeaderMobile__contentSearch">
-                        <div
-                            className="dxNavHeaderMobile__selector"
-                            role="button"
-                            tabIndex={0}
-                            aria-label="Search scope"
-                            aria-expanded={selectorMenuOpen}
-                            onClick={() => setSelectorMenuOpen( !selectorMenuOpen )}
-                            onKeyDown={( event ) => {
-                                if ( event.key === "Enter" || event.key === " " ) {
-                                    event.preventDefault();
-                                    setSelectorMenuOpen( !selectorMenuOpen );
-                                }
-                            }}
-                        >
-                            <span>All</span>
-                            <i className="ci-Chevron_Down" aria-hidden="true"></i>
-                        </div>
-                        {selectorMenuOpen && (
-                            <div className="dxNavHeaderMobile__selectorOverlay" role="menu" aria-label="Search filters">
-                                {["Applications", "People", "News", "Resources", "Projects"].map( ( item, index, items ) => (
-                                    <button
-                                        key={item}
-                                        type="button"
-                                        className={"dxNavHeaderMobile__selectorItem" + ( index === items.length - 1 ? " projects" : "" )}
-                                        role="menuitem"
-                                        onClick={() => setSelectorMenuOpen( false )}
-                                    >
-                                        <span className="dxNavHeaderMobile__selectorItemTitle">{item}</span>
-                                    </button>
-                                ) )}
-                            </div>
-                        )}
-                        <div data-testid="search-container" className={"dxNavHeaderMobile__searchCol active" + ( searchInputActive ? " search-active" : "" ) + ( searchLoading ? " search-loading" : "" ) + ( searchSubmitted && !searchLoading ? " search-submitted" : "" )}>
-                            {searchLoading ? (
-                                <div className="dxNavHeaderMobile__searchLoading" aria-live="polite">
-                                    <div className="dxNavHeaderMobile__searchLoadingReload">
-                                        <i className="ci-Arrows_Reload_01" aria-hidden="true"></i>
-                                    </div>
-                                    <span className="dxNavHeaderMobile__searchLoadingText">Searching ...</span>
-                                    <DXButton
-                                        label="clear search"
-                                        hideLabel
-                                        data-testid="search-loading-clear"
-                                        displayType="unstyled"
-                                        className="dxNavHeaderMobile__searchLoadingClear"
-                                        onClick={() => {
-                                            setSearchValue( "" );
-                                            setSearchSubmitted( false );
-                                            setSearchInputActive( false );
-                                        }}
-                                        icon={{ class: getIcon( props.icons, "close", "ci-Close_MD" ) }}
-                                    />
-                                </div>
-                            ) : searchSubmitted && !hasSearchHistoryMatch ? (
-                                <div className="dxNavHeaderMobile__searchSubmittedBar">
-                                    <div className="dxNavHeaderMobile__searchLoadingReload">
-                                        <i className="ci-Arrows_Reload_01" aria-hidden="true"></i>
-                                    </div>
-                                    <span className="dxNavHeaderMobile__searchLoadingText">{searchValue.trim()}</span>
-                                    <DXButton
-                                        label="clear search"
-                                        hideLabel
-                                        data-testid="search-submitted-clear"
-                                        displayType="unstyled"
-                                        className="dxNavHeaderMobile__searchLoadingClear"
-                                        onClick={() => {
-                                            setSearchValue( "" );
-                                            setSearchSubmitted( false );
-                                            setSearchInputActive( false );
-                                        }}
-                                        icon={{ class: getIcon( props.icons, "close", "ci-Close_MD" ) }}
-                                    />
-                                </div>
-                            ) : (
-                                <>
-                                    <Form onSubmit={( event: React.FormEvent<HTMLFormElement> ) => {
-                                        event.preventDefault();
-                                        props.searchSubmit( event );
-                                        if ( searchValue.trim() ) {
-                                            setSearchSubmitted( true );
-                                            startSearchLoading();
-                                        }
-                                    }}>
-                                        <Form.Group className={"dxNavHeaderMobile__search" + ( searchInputActive ? " search-active" : "" ) + ( searchSubmitted && !searchLoading ? " search-submitted" : "" )} onSubmit={() => {}} >
-                                            <InputGroup>
-                                                <div className={"input-group-inset-item dxNavHeaderMobile__searchButton" + ( searchInputActive ? " active" : "" )}>
-                                                    <DXButton
-                                                        label="search icon"
-                                                        hideLabel
-                                                        data-testid="search-button"
-                                                        displayType="unstyled"
-                                                        type="submit"
-                                                        icon={{
-                                                            class: getIcon( props.icons, "search", "ci-Search_Magnifying_Glass" )
-                                                        }} />
-                                                </div>
-                                                <div className={"input-group-item input-group-prepend" + ( searchInputActive ? " active" : "" )}>
-                                                    <Form.Control className="dxNavHeaderMobile__searchInput" placeholder="Search this site" type="text" value={searchValue} onFocus={() => setSearchInputActive( true )} onChange={( event: React.ChangeEvent<HTMLInputElement> ) => {
-                                                        setSearchValue( event.target.value );
-                                                        setSearchSubmitted( false );
-                                                    }} />
-                                                </div>
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Form>
-                                    {searchInputActive && (
-                                        <DXButton
-                                            label="clear search"
-                                            hideLabel
-                                            data-testid="search-clear"
-                                            displayType="unstyled"
-                                            className="dxNavHeaderMobile__searchClear"
-                                            onClick={() => {
-                                                setSearchValue( "" );
-                                                setSearchSubmitted( false );
-                                                setSearchInputActive( false );
-                                            }}
-                                            icon={{ class: getIcon( props.icons, "close", "ci-Close_MD" ) }}
-                                        />
-                                    )}
-                                </>
+                        <div data-testid="search-container" className={"dxNavHeaderMobile__searchCol active" + ( searchInputActive ? " search-active" : "" )}>
+                            <Form onSubmit={( event: React.FormEvent<HTMLFormElement> ) => {
+                                event.preventDefault();
+                                props.searchSubmit( event );
+                            }}>
+                                <Form.Group className={"dxNavHeaderMobile__search" + ( searchInputActive ? " search-active" : "" )}>
+                                    <InputGroup>
+                                        <div className={"input-group-inset-item dxNavHeaderMobile__searchButton" + ( searchInputActive ? " active" : "" )}>
+                                            <DXButton
+                                                label="search icon"
+                                                hideLabel
+                                                data-testid="search-button"
+                                                displayType="unstyled"
+                                                type="submit"
+                                                icon={{ class: getIcon( props.icons, "search", "ci-Search_Magnifying_Glass" ) }}
+                                            />
+                                        </div>
+                                        <div className={"input-group-item input-group-prepend" + ( searchInputActive ? " active" : "" )}>
+                                            <Form.Control
+                                                aria-label="Search this site"
+                                                className="dxNavHeaderMobile__searchInput"
+                                                name="search"
+                                                placeholder="Search this site"
+                                                type="text"
+                                                value={searchValue}
+                                                onFocus={() => setSearchInputActive( true )}
+                                                onChange={( event: React.ChangeEvent<HTMLInputElement> ) => setSearchValue( event.target.value )}
+                                            />
+                                        </div>
+                                    </InputGroup>
+                                </Form.Group>
+                            </Form>
+                            {searchInputActive && (
+                                <DXButton
+                                    label="clear search"
+                                    hideLabel
+                                    data-testid="search-clear"
+                                    displayType="unstyled"
+                                    className="dxNavHeaderMobile__searchClear"
+                                    onClick={() => {
+                                        setSearchValue( "" );
+                                        setSearchInputActive( false );
+                                    }}
+                                    icon={{ class: getIcon( props.icons, "close", "ci-Close_MD" ) }}
+                                />
                             )}
                         </div>
-                        {searchQuery ? (
-                            <div className={"dxNavHeaderMobile__searchResults" + ( searchSubmitted && hasSearchHistoryMatch ? " expanded" : "" ) + ( searchSubmitted && !hasSearchHistoryMatch ? " no-results" : "" ) + ( searchLoading ? " loading" : " completed" )} aria-label="Search results">
-                                {searchLoading ? (
-                                    <>
-                                        <span className="dxNavHeaderMobile__searchResultsLabel">Fetching top results for:</span>
-                                        <span className="dxNavHeaderMobile__searchResultsQuery">{searchValue.trim()}</span>
-                                        <div className="dxNavHeaderMobile__searchResultsFrame">
-                                            <img src="/ajax-loader.gif" alt="" width="100" height="100" />
-                                        </div>
-                                    </>
-                                ) : searchSubmitted && !hasSearchHistoryMatch ? (
-                                    <>
-                                        <span className="dxNavHeaderMobile__searchResultsLabel">Check the spelling or try a new search.</span>
-                                        <span className="dxNavHeaderMobile__searchResultsQuery">No results</span>
-                                        <div className="dxNavHeaderMobile__searchResultsFrame" aria-hidden="true" />
-                                    </>
-                                ) : (
-                                    <>
-                                        {searchResultLabels.map( ( label, index ) => (
-                                            <div className="dxNavHeaderMobile__searchResultItem" key={`${label}-${index}`}>
-                                                <button
-                                                    type="button"
-                                                    className="dxNavHeaderMobile__searchResultCard"
-                                                    aria-label="Card Title, Source"
-                                                >
-                                                    <span className="dxNavHeaderMobile__searchResultTitle">{label}</span>
-                                                    <span className="dxNavHeaderMobile__searchResultSource">Source</span>
-                                                </button>
-                                            </div>
-                                        ) )}
-                                        {searchSubmitted && hasSearchHistoryMatch ? (
-                                            <>
-                                                <div className="dxNavHeaderMobile__otherResults" aria-label="Other Results">
-                                                    <div className="dxNavHeaderMobile__otherResultsMain">Other Results:</div>
-                                                    <div className="dxNavHeaderMobile__otherResultsOptions">
-                                                        {[["People", "6", "105"], ["Video", "8", "97"], ["News", "22", "101"], ["Applications", "3", "139"]].map( ( [label, count, width] ) => (
-                                                            <button
-                                                                key={label}
-                                                                type="button"
-                                                                className="dxNavHeaderMobile__otherResultsButton"
-                                                                style={{ width: `${width}px`, flexBasis: `${width}px` }}
-                                                                aria-label={`${label} ${count}`}
-                                                            >
-                                                                <span>{label}</span>
-                                                                <span className="dxNavHeaderMobile__otherResultsBadge">{count}</span>
-                                                            </button>
-                                                        ) )}
-                                                    </div>
-                                                </div>
-                                                <div className="dxNavHeaderMobile__goToResults" aria-label="Go to Results">
-                                                    <button type="button" className="dxNavHeaderMobile__goToResultsButton">
-                                                        Regular Button
-                                                    </button>
-                                                </div>
-                                                <div className="dxNavHeaderMobile__searchResultsBlank" aria-hidden="true" />
-                                            </>
-                                        ) : (
-                                            <div className="dxNavHeaderMobile__searchHistory typed" aria-label="Search History">
-                                                {searchHistoryLabels
-                                                    .filter( ( label ) => label.toLowerCase().includes( searchQuery ) )
-                                                    .map( renderSearchHistoryLabel )}
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-                            </div>
-                        ) : <div className="dxNavHeaderMobile__searchHistory" aria-label="Search History">
-                            {searchHistoryLabels
-                                .filter( ( label ) => label.toLowerCase().includes( searchQuery ) )
-                                .map( renderSearchHistoryLabel )}
-                        </div>}
                     </div>
                 )}
                 <Row
@@ -739,7 +542,7 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
                     </Col>
                 </Row>
                 {!searchIsActive && (
-                    <div className={"dxNavHeaderMobile__contentSpacer" + ( menuIsActive ? " menu-active" : "" ) + ( helpActive || savedLinksActive || nextActivityActive || accountActive ? " help-active" : "" )}>
+                    <div className={"dxNavHeaderMobile__contentSpacer" + ( menuIsActive ? " menu-active" : "" ) + ( helpActive || savedLinksActive || nextActivityActive || accountActive ? " help-active" : "" ) + ( showUtilityZone ? " utility-zone-visible" : "" )}>
                         {helpActive && (
                             <>
                                 <div className="dxNavHeaderMobile__utilityHelpHeader">
@@ -944,7 +747,7 @@ const DXNavigationHeaderMobile = ( props: ExtendableProps<MobileNavigationProps,
                         )}
                     </div>
                 )}
-                {!searchIsActive && !menuIsActive && props.utilityZone && (
+                {showUtilityZone && props.utilityZone && (
                     <div className="dxNavHeaderMobile__utilityZone">
                         <DXUtilityZone {...props.utilityZone} items={utilityItems || props.utilityZone.items} enableIconPanels={false} />
                     </div>

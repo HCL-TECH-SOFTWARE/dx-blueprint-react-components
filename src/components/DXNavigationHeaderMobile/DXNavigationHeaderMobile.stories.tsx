@@ -72,8 +72,8 @@ const categoryNavigationItems = [
 const categoryNavigationArgs: MobileNavigationProps = {
     navigationImage: hclSoftwareLogoWhite,
     searchSubmit: handleSubmit,
-    utilityZone: { items: itemsArgs },
     navigationItems: categoryNavigationItems,
+    utilityZone: { items: itemsArgs },
 };
 
 export const FirstLevelNavigationMobile = Template.bind( {} );
@@ -83,8 +83,8 @@ FirstLevelNavigationMobile.args = {
     navigationLevel: 1,
     navigationImage: hclSoftwareLogoWhite,
     searchSubmit: handleSubmit,
+    navigationItems: categoryNavigationItems,
     utilityZone: { items: itemsArgs },
-    navigationItems: categoryNavigationItems
 };
 
 export const SecondLevelNavigationMobile = Template.bind( {} );
@@ -140,6 +140,6 @@ FullImplementationExample.args = {
     navigationImageWidth: 100,
     navigationImage: hclSoftwareLogoWhite,
     searchSubmit: handleSubmit,
-    utilityZone: { items: itemsArgs },
     navigationItems: categoryNavigationItems,
+    utilityZone: { items: itemsArgs },
 };

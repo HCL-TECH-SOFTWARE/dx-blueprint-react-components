@@ -409,73 +409,161 @@ describe( "DXNavigationHeaderMobile Hardening", () => {
         } );
     } );
 
-    describe( "Search Selector, History and Results Branches", () => {
-        it( "opens and closes the search scope menu via click and keyboard", async () => {
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={jest.fn()} /> );
-            await userEvent.click( screen.getByTestId( 'search-show' ) );
-
-            const scope = screen.getByRole( 'button', { name: 'Search scope' } );
-            expect( scope ).toHaveAttribute( 'aria-expanded', 'false' );
-
-            await userEvent.click( scope );
-            expect( scope ).toHaveAttribute( 'aria-expanded', 'true' );
-            expect( screen.getByRole( 'menu', { name: 'Search filters' } ) ).toBeInTheDocument();
-
-            await userEvent.click( screen.getByRole( 'menuitem', { name: 'News' } ) );
-            expect( screen.queryByRole( 'menu', { name: 'Search filters' } ) ).not.toBeInTheDocument();
-
-            fireEvent.keyDown( scope, { key: 'Enter' } );
-            expect( screen.getByRole( 'menu', { name: 'Search filters' } ) ).toBeInTheDocument();
-            fireEvent.keyDown( scope, { key: ' ' } );
-            expect( screen.queryByRole( 'menu', { name: 'Search filters' } ) ).not.toBeInTheDocument();
-        } );
-
+    describe( "Application-owned search", () => {
         it( "shows and hides the clear button only while the search input is active", async () => {
             render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={jest.fn()} /> );
             await userEvent.click( screen.getByTestId( 'search-show' ) );
+            const searchContainer = screen.getByTestId( "search-container" );
+            const searchGroup = searchContainer.querySelector( ".dxNavHeaderMobile__search" );
+            const searchButtonGroup = screen.getByTestId( "search-button" ).parentElement;
+            const input = screen.getByRole( 'textbox' );
+
+            expect( searchContainer ).toHaveClass( "dxNavHeaderMobile__searchCol", "active" );
+            expect( searchContainer ).not.toHaveClass( "search-active" );
+            expect( searchGroup ).not.toHaveClass( "search-active" );
+            expect( input.parentElement ).toHaveClass( "input-group-item", "input-group-prepend" );
+            expect( input.parentElement ).not.toHaveClass( "active" );
+            expect( searchButtonGroup ).toHaveClass( "input-group-inset-item", "dxNavHeaderMobile__searchButton" );
+            expect( searchButtonGroup ).not.toHaveClass( "active" );
             expect( screen.queryByTestId( 'search-clear' ) ).not.toBeInTheDocument();
 
-            const input = screen.getByRole( 'textbox' );
             await userEvent.click( input );
+            expect( searchContainer ).toHaveClass( "search-active" );
+            expect( searchGroup ).toHaveClass( "search-active" );
+            expect( input.parentElement ).toHaveClass( "active" );
+            expect( searchButtonGroup ).toHaveClass( "active" );
             await userEvent.type( input, 'abc' );
-            expect( screen.getByTestId( 'search-clear' ) ).toBeInTheDocument();
+            expect( screen.getByTestId( 'search-clear' ) ).toHaveClass( "dxNavHeaderMobile__searchClear" );
 
             await userEvent.click( screen.getByTestId( 'search-clear' ) );
             expect( screen.queryByTestId( 'search-clear' ) ).not.toBeInTheDocument();
             expect( input ).toHaveValue( '' );
+            expect( searchContainer ).not.toHaveClass( "search-active" );
+            expect( searchGroup ).not.toHaveClass( "search-active" );
+            expect( input.parentElement ).not.toHaveClass( "active" );
+            expect( searchButtonGroup ).not.toHaveClass( "active" );
         } );
 
-        it( "completes a submitted search into a no-results state after loading", () => {
-            jest.useFakeTimers();
+        it.each( [
+            { icons: undefined, searchIcon: "ci-Search_Magnifying_Glass", clearIcon: "ci-Close_MD" },
+            { icons: { search: "ci-Note_Search", close: "ci-Close_LG" }, searchIcon: "ci-Note_Search", clearIcon: "ci-Close_LG" }
+        ] )( "renders search and clear icons as $searchIcon and $clearIcon", async ( { icons, searchIcon, clearIcon } ) => {
+            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={jest.fn()} icons={icons} /> );
+            await userEvent.click( screen.getByTestId( "search-show" ) );
+            expect( screen.getByTestId( "search-button" ).querySelector( "i" ) ).toHaveClass( searchIcon );
+
+            await userEvent.click( screen.getByRole( "textbox" ) );
+            expect( screen.getByTestId( "search-clear" ).querySelector( "i" ) ).toHaveClass( clearIcon );
+        } );
+
+        it( "cancels native submission even when the consumer does not prevent default", async () => {
             const searchSubmit = jest.fn();
             render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={searchSubmit} /> );
-            fireEvent.click( screen.getByTestId( 'search-show' ) );
-            fireEvent.change( screen.getByRole( 'textbox' ), { target: { value: 'unknown query' } } );
-            fireEvent.click( screen.getByTestId( 'search-button' ) );
+            await userEvent.click( screen.getByTestId( "search-show" ) );
+            const form = screen.getByRole( "textbox" ).closest( "form" );
+            if ( !form ) {
+                throw new Error( "Expected a search form" );
+            }
 
-            expect( searchSubmit ).toHaveBeenCalled();
-            expect( screen.getByText( 'Searching ...' ) ).toBeInTheDocument();
-
-            act( () => jest.advanceTimersByTime( 1000 ) );
-            expect( screen.getByText( 'Check the spelling or try a new search.' ) ).toBeInTheDocument();
-            jest.useRealTimers();
+            const event = new Event( "submit", { bubbles: true, cancelable: true } );
+            expect( fireEvent( form, event ) ).toBe( false );
+            expect( event.defaultPrevented ).toBe( true );
+            expect( searchSubmit ).toHaveBeenCalledTimes( 1 );
         } );
 
-        it( "matches and highlights a search history label, expanding results on submit", () => {
-            jest.useFakeTimers();
+        it( "keeps the submit button before the input in DOM and keyboard order", async () => {
+            const user = userEvent.setup();
             render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={jest.fn()} /> );
-            fireEvent.click( screen.getByTestId( 'search-show' ) );
-            fireEvent.change( screen.getByRole( 'textbox' ), { target: { value: 'off' } } );
+            await user.click( screen.getByTestId( "search-show" ) );
+            const button = screen.getByTestId( "search-button" );
+            const input = screen.getByRole( "textbox", { name: "Search this site" } );
+            const form = input.closest( "form" );
+            expect( form?.elements.item( 0 ) ).toBe( button );
+            expect( form?.elements.item( 1 ) ).toBe( input );
+            await user.tab();
+            expect( button ).toHaveFocus();
+            await user.tab();
+            expect( input ).toHaveFocus();
+        } );
 
-            const historyButton = screen.getByRole( 'button', { name: 'Search for Time Off' } );
-            expect( historyButton.querySelector( 'strong' ) ).toHaveTextContent( /off/i );
+        it.each( ["Enter", "button"] )( "submits once through %s with the query preserved", async ( method ) => {
+            const user = userEvent.setup();
+            const received: Array<{ value: string; defaultPrevented: boolean; }> = [];
+            const searchSubmit = jest.fn( ( event: React.FormEvent ) => {
+                const form = event.currentTarget;
+                if ( !( form instanceof HTMLFormElement ) ) {
+                    throw new Error( "Expected a search form event" );
+                }
+                const queryInput = form.elements.namedItem( "search" );
+                expect( queryInput ).toBe( screen.getByRole( "textbox", { name: "Search this site" } ) );
+                if ( !( queryInput instanceof HTMLInputElement ) ) {
+                    throw new Error( "Expected the search form to contain a named query input" );
+                }
+                received.push( { value: queryInput.value, defaultPrevented: event.defaultPrevented } );
+                event.preventDefault();
+            } );
+            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={searchSubmit} /> );
+            await user.click( screen.getByTestId( "search-show" ) );
+            const input = screen.getByRole( "textbox" );
+            await user.type( input, "  MiXeD query  " );
 
-            fireEvent.click( historyButton );
-            act( () => jest.advanceTimersByTime( 1000 ) );
-            expect( screen.getByLabelText( 'Other Results' ) ).toBeInTheDocument();
-            expect( screen.getByTestId( 'search-clear' ) ).toBeInTheDocument();
-            expect( screen.getByTestId( 'search-clear' ).querySelector( 'i' ) ).toHaveClass( 'ci-Close_MD' );
-            jest.useRealTimers();
+            if ( method === "Enter" ) {
+                await user.keyboard( "{Enter}" );
+            } else {
+                await user.click( screen.getByTestId( "search-button" ) );
+            }
+
+            expect( searchSubmit ).toHaveBeenCalledTimes( 1 );
+            expect( received ).toEqual( [{ value: "  MiXeD query  ", defaultPrevented: true }] );
+            expect( screen.getByRole( "textbox" ) ).toBe( input );
+            await user.clear( input );
+            await user.type( input, "second query{Enter}" );
+            expect( searchSubmit ).toHaveBeenCalledTimes( 2 );
+            expect( received[1] ).toEqual( { value: "second query", defaultPrevented: true } );
+        } );
+
+        it.each( ["", "s", "password"] )( "delegates query '%s' without manufacturing search content", async ( query ) => {
+            const user = userEvent.setup();
+            const searchSubmit = jest.fn( ( event: React.FormEvent ) => event.preventDefault() );
+            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={searchSubmit} /> );
+            await user.click( screen.getByTestId( "search-show" ) );
+            const input = screen.getByRole( "textbox" );
+            if ( query ) {
+                await user.type( input, query );
+            }
+            const searchPanel = input.closest( ".dxNavHeaderMobile__contentSearch" );
+            expect( searchPanel ).not.toBeNull();
+            const expectNoSampleContent = () => {
+                expect( searchPanel ).not.toHaveTextContent( /Card Title|Source|password|Searching|No results|All/ );
+                expect( screen.queryByLabelText( "Search History" ) ).not.toBeInTheDocument();
+                expect( screen.queryByLabelText( "Search results" ) ).not.toBeInTheDocument();
+                expect( screen.queryByRole( "button", { name: "Search scope" } ) ).not.toBeInTheDocument();
+            };
+            expectNoSampleContent();
+            await user.click( screen.getByTestId( "search-button" ) );
+            expect( searchSubmit ).toHaveBeenCalledTimes( 1 );
+            expect( input ).toHaveValue( query );
+            expectNoSampleContent();
+        } );
+
+        it( "clears and resets search explicitly without submitting", async () => {
+            const user = userEvent.setup();
+            const searchSubmit = jest.fn();
+            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={searchSubmit} /> );
+            await user.click( screen.getByTestId( "search-show" ) );
+            await user.type( screen.getByRole( "textbox" ), "first" );
+            await user.click( screen.getByTestId( "search-clear" ) );
+            expect( screen.getByRole( "textbox" ) ).toHaveValue( "" );
+            await user.type( screen.getByRole( "textbox" ), "second" );
+            await user.click( screen.getByTestId( "search-close" ) );
+            await user.click( screen.getByTestId( "search-show" ) );
+            expect( screen.getByRole( "textbox" ) ).toHaveValue( "" );
+            await user.type( screen.getByRole( "textbox" ), "third" );
+            await user.click( screen.getByTestId( "menu-button" ) );
+            expect( screen.queryByRole( "textbox" ) ).not.toBeInTheDocument();
+            await user.click( screen.getByTestId( "search-show" ) );
+            expect( screen.getByRole( "textbox" ) ).toHaveValue( "" );
+            expect( searchSubmit ).not.toHaveBeenCalled();
         } );
     } );
 
@@ -606,145 +694,6 @@ describe( "DXNavigationHeaderMobile Mutation Score Hardening", () => {
         } );
     } );
 
-    describe( "Search Scope Selector Overlay", () => {
-        it( "marks only the last selector item with the projects class and renders all five options in order", async () => {
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            await userEvent.click( screen.getByTestId( "search-show" ) );
-            await userEvent.click( screen.getByRole( "button", { name: "Search scope" } ) );
-
-            const options = screen.getAllByRole( "menuitem" );
-            expect( options ).toHaveLength( 5 );
-            expect( options.map( ( option ) => option.textContent ) ).toEqual( ["Applications", "People", "News", "Resources", "Projects"] );
-
-            options.slice( 0, 4 ).forEach( ( option ) => expect( option ).not.toHaveClass( "projects" ) );
-            expect( options[4] ).toHaveClass( "projects" );
-
-            await userEvent.click( options[4] );
-            expect( screen.queryByRole( "menu", { name: "Search filters" } ) ).not.toBeInTheDocument();
-        } );
-
-        it( "does not toggle the selector menu for unrelated keys", () => {
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            fireEvent.click( screen.getByTestId( "search-show" ) );
-            const scope = screen.getByRole( "button", { name: "Search scope" } );
-
-            fireEvent.keyDown( scope, { key: "Tab" } );
-            expect( scope ).toHaveAttribute( "aria-expanded", "false" );
-            expect( screen.queryByRole( "menu", { name: "Search filters" } ) ).not.toBeInTheDocument();
-        } );
-    } );
-
-    describe( "Search History Defaults and Filtering", () => {
-        it( "renders exactly the five configured search history labels before any query is typed", async () => {
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            await userEvent.click( screen.getByTestId( "search-show" ) );
-
-            const historyButtons = screen.getAllByRole( "button", { name: /^Search for /i } );
-            expect( historyButtons.map( ( button ) => button.getAttribute( "aria-label" ) ) ).toEqual( [
-                "Search for password",
-                "Search for Time Off",
-                "Search for Annual Retreat",
-                "Search for LEO password reset",
-                "Search for password Help"
-            ] );
-        } );
-
-        it( "filters the search history case-insensitively to matching labels only", () => {
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            fireEvent.click( screen.getByTestId( "search-show" ) );
-            fireEvent.change( screen.getByRole( "textbox" ), { target: { value: "ANNUAL" } } );
-
-            const historyButtons = screen.getAllByRole( "button", { name: /^Search for /i } );
-            expect( historyButtons ).toHaveLength( 1 );
-            expect( historyButtons[0] ).toHaveAttribute( "aria-label", "Search for Annual Retreat" );
-        } );
-
-        it( "highlights the matched substring at its exact position within a label", () => {
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            fireEvent.click( screen.getByTestId( "search-show" ) );
-            fireEvent.change( screen.getByRole( "textbox" ), { target: { value: "reset" } } );
-
-            const historyButton = screen.getByRole( "button", { name: "Search for LEO password reset" } );
-            const span = historyButton.querySelector( "span" )!;
-            expect( span.textContent ).toBe( "LEO password reset" );
-            expect( span.querySelector( "strong" )!.textContent ).toBe( "reset" );
-            expect( span.textContent!.indexOf( "reset" ) ).toBe( "LEO password ".length );
-        } );
-    } );
-
-    describe( "Search Loading and Submitted Clear Branches", () => {
-        afterEach( () => {
-            jest.useRealTimers();
-        } );
-
-        it( "shows the fetching label and query while loading, and the loading-clear button resets state", () => {
-            jest.useFakeTimers();
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            fireEvent.click( screen.getByTestId( "search-show" ) );
-            fireEvent.change( screen.getByRole( "textbox" ), { target: { value: "password" } } );
-            fireEvent.click( screen.getByTestId( "search-button" ) );
-
-            expect( screen.getByText( "Fetching top results for:" ) ).toBeInTheDocument();
-            expect( screen.getByText( "password" ) ).toBeInTheDocument();
-            expect( screen.getByTestId( "search-loading-clear" ) ).toBeInTheDocument();
-
-            fireEvent.click( screen.getByTestId( "search-loading-clear" ) );
-            act( () => jest.advanceTimersByTime( 1000 ) );
-            expect( screen.queryByTestId( "search-loading-clear" ) ).not.toBeInTheDocument();
-            expect( screen.getByRole( "textbox" ) ).toHaveValue( "" );
-            expect( screen.getByLabelText( "Search History" ) ).toBeInTheDocument();
-        } );
-
-        it( "shows the submitted no-match bar with the query text, and its clear button resets state", () => {
-            jest.useFakeTimers();
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            fireEvent.click( screen.getByTestId( "search-show" ) );
-            fireEvent.change( screen.getByRole( "textbox" ), { target: { value: "unmatched text" } } );
-            fireEvent.click( screen.getByTestId( "search-button" ) );
-            act( () => jest.advanceTimersByTime( 1000 ) );
-
-            expect( screen.getByText( "unmatched text" ) ).toBeInTheDocument();
-            expect( screen.getByTestId( "search-submitted-clear" ) ).toBeInTheDocument();
-
-            fireEvent.click( screen.getByTestId( "search-submitted-clear" ) );
-            expect( screen.getByRole( "textbox" ) ).toHaveValue( "" );
-            expect( screen.queryByTestId( "search-submitted-clear" ) ).not.toBeInTheDocument();
-        } );
-    } );
-
-    describe( "Search Results Match Branch (Other Results Grid)", () => {
-        it( "renders five result cards and the exact other-results categories, counts, and widths when a history label matches", () => {
-            jest.useFakeTimers();
-            render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} /> );
-            fireEvent.click( screen.getByTestId( "search-show" ) );
-            fireEvent.change( screen.getByRole( "textbox" ), { target: { value: "off" } } );
-            fireEvent.click( screen.getByRole( "button", { name: "Search for Time Off" } ) );
-            act( () => jest.advanceTimersByTime( 1000 ) );
-
-            expect( screen.getAllByRole( "button", { name: "Card Title, Source" } ) ).toHaveLength( 5 );
-
-            const otherResults = screen.getByLabelText( "Other Results" );
-            expect( otherResults ).toHaveTextContent( "Other Results:" );
-
-            const expectedCategories: Array<[string, string, string]> = [
-                ["People", "6", "105"],
-                ["Video", "8", "97"],
-                ["News", "22", "101"],
-                ["Applications", "3", "139"]
-            ];
-            expectedCategories.forEach( ( [label, count, width] ) => {
-                const button = screen.getByRole( "button", { name: `${label} ${count}` } );
-                expect( button ).toHaveTextContent( count );
-                expect( button ).toHaveStyle( `width: ${width}px` );
-            } );
-
-            expect( screen.getByRole( "button", { name: "Regular Button" } ) ).toBeInTheDocument();
-            expect( screen.getByLabelText( "Go to Results" ) ).toBeInTheDocument();
-
-            jest.useRealTimers();
-        } );
-    } );
-
     describe( "Utility Panel Item Counts and Badge Branch", () => {
         it( "renders exactly three help resource cards", async () => {
             const utilityZone = { items: [{ icon: "ci-Circle_Help", label: "Help", contentId: "#help", onClick: () => {} }] };
@@ -782,32 +731,3 @@ describe( "DXNavigationHeaderMobile Mutation Score Hardening", () => {
 } );
 
 itSupportsExtensionProps( ( extra ) => <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} {...extra} /> );
-
-describe( "DXNavigationHeaderMobile with a consumer ref", () => {
-    it( "keeps an open menu open on an inside click and closes it on an outside click while an object ref is passed", async () => {
-        const ref = React.createRef<HTMLDivElement>();
-        const { container } = render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={jest.fn()} ref={ref} /> );
-        expect( ref.current ).toBe( container.firstElementChild );
-
-        await userEvent.click( screen.getByTestId( 'menu-button' ) );
-        expect( screen.getByTestId( "menu-container" ) ).toHaveClass( "active" );
-
-        // Inside the root: the internal navigation ref must still be attached, so the menu stays open
-        fireEvent.mouseDown( ref.current! );
-        expect( screen.getByTestId( "menu-container" ) ).toHaveClass( "active" );
-
-        fireEvent.mouseDown( document.body );
-        expect( screen.getByTestId( "menu-container" ) ).toHaveClass( "hidden" );
-    } );
-
-    it( "attaches a callback ref once across re-renders and clears it on unmount", () => {
-        const callbackRef = jest.fn();
-        const { container, rerender, unmount } = render( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="test-logo.png" searchSubmit={() => {}} ref={callbackRef} /> );
-        const root = container.firstElementChild;
-        rerender( <DXNavigationHeaderMobile navigationItems={[]} navigationImage="other-logo.png" searchSubmit={() => {}} ref={callbackRef} /> );
-        expect( callbackRef ).toHaveBeenCalledTimes( 1 );
-        expect( callbackRef ).toHaveBeenLastCalledWith( root );
-        unmount();
-        expect( callbackRef ).toHaveBeenLastCalledWith( null );
-    } );
-} );

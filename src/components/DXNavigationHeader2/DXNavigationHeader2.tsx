@@ -13,7 +13,7 @@
  * limitations under the License.                                           *
  * ======================================================================== */
 
-import React, { useSyncExternalStore } from "react";
+import React from "react";
 import "./DXNavigationHeader2.scss";
 import DXMegaMenu, { NavigationItem } from "../DXMegaMenu/DXMegaMenu";
 import { LinksProps } from "../../utilities";
@@ -25,7 +25,6 @@ import Col from 'react-bootstrap/Col';
 import DXSearchInput, { SearchInputProps } from "../DXSearchInput/DXSearchInput";
 import DXUtilityZone, { UtilityZoneProps } from "../DXUtilityZone/DXUtilityZone";
 import DXPortalLogos, { PortalLogosProps } from "../DXPortalLogos/DXPortalLogos";
-import DXNavigationHeaderMobile, { MobileNavigationProps } from "../DXNavigationHeaderMobile/DXNavigationHeaderMobile";
 import { pickDomProps } from "../../utilities/extendable";
 import { classNames } from "../../utilities/classNames";
 
@@ -52,71 +51,13 @@ export interface MegaMenuMinProps {
     showOverlay?: boolean;
 }
 
-const mobileBreakpointQuery = "(max-width: 768px)";
-
-const subscribeToMobileBreakpoint = ( callback: () => void ) => {
-    if ( typeof window === "undefined" || typeof window.matchMedia !== "function" ) {
-        return () => {};
-    }
-
-    const mediaQuery = window.matchMedia( mobileBreakpointQuery );
-    if ( mediaQuery.addEventListener ) {
-        mediaQuery.addEventListener( "change", callback );
-    } else {
-        mediaQuery.addListener?.( callback );
-    }
-
-    return () => {
-        if ( mediaQuery.removeEventListener ) {
-            mediaQuery.removeEventListener( "change", callback );
-        } else {
-            mediaQuery.removeListener?.( callback );
-        }
-    };
-};
-
-const getMobileBreakpointSnapshot = () => {
-    if ( typeof window === "undefined" || typeof window.matchMedia !== "function" ) {
-        return false;
-    }
-
-    return window.matchMedia( mobileBreakpointQuery ).matches;
-};
-
-const getMobileBreakpointServerSnapshot = () => false;
-
-/**
- * `className`, `ref` and extra DOM props (data-*, aria-*, ...) go to the root of whichever layout renders: the desktop
- * header, or `DXNavigationHeaderMobile` below the mobile breakpoint. The props type stays loose (`any`), as before.
- */
+/** `className`, `ref` and extra DOM props (data-*, aria-*, ...) go to the root. The props type stays loose (`any`). */
 const DXNavigationHeader2 = ( props: any ) => {
     // Own props are pulled out so only DOM attributes reach the root.
     const { nextMeeting, drawer, searchInput, portalLogos, utilityZone, megaMenu, className, ref, ...rest } = props;
-    const domProps = pickDomProps( rest );
-    const isMobile = useSyncExternalStore(
-        subscribeToMobileBreakpoint,
-        getMobileBreakpointSnapshot,
-        getMobileBreakpointServerSnapshot
-    );
-
-    if ( isMobile ) {
-        const mobileProps: MobileNavigationProps = {
-            navigationImage: props.portalLogos?.secondary?.imageSrc || props.portalLogos?.main?.imageSrc || "",
-            navigationImageAlt: props.portalLogos?.secondary?.label || props.portalLogos?.main?.label,
-            searchSubmit: ( event ) => {
-                event.preventDefault();
-                props.searchInput?.searchFn?.();
-            },
-            navigationItems: props.megaMenu.navigationItems as MobileNavigationProps["navigationItems"],
-            active: props.megaMenu.active,
-            utilityZone: props.utilityZone,
-        };
-
-        return <DXNavigationHeaderMobile {...domProps} ref={ref} className={className} {...mobileProps} />;
-    }
 
     return (
-        <div {...domProps} ref={ref} className={classNames( "dxNavigationHeader2", className )}>
+        <div {...pickDomProps( rest )} ref={ref} className={classNames( "dxNavigationHeader2", className )}>
             <Container className="dxNavigationHeader2__main">
                 <div className="dxNavigationHeader2__header row">
                     <div className="dxNavigationHeader2__logo">
